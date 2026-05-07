@@ -1,0 +1,341 @@
+{
+  "info": {
+    "name": "ContractSense AI - Backend API",
+    "description": "Koleksi endpoint untuk menguji backend ContractSense AI.\n\nBase URL: http://localhost:8000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Memeriksa apakah server backend berjalan."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📄 Documents",
+      "item": [
+        {
+          "name": "Upload Document (PDF)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pilih file PDF kontrak kerja (maks 5 MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/upload/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "upload",
+                ""
+              ]
+            },
+            "description": "Upload dokumen kontrak (PDF/JPG/PNG) untuk ekstraksi teks via OCR.\n\nRate limit: 5 request/jam per IP."
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚖️ Analysis",
+      "item": [
+        {
+          "name": "Full Audit (Upload + OCR + Sanitize + AI)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pilih file PDF kontrak kerja (maks 5 MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/analysis/full-audit/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analysis",
+                "full-audit",
+                ""
+              ]
+            },
+            "description": "Pipeline audit end-to-end:\n1. Upload file\n2. OCR extraction\n3. PII sanitization\n4. AI risk analysis (mock)\n\nRate limit: 5 request/jam per IP."
+          }
+        }
+      ]
+    },
+    {
+      "name": "💰 Financial",
+      "item": [
+        {
+          "name": "Simulate THP (TK/0 - No Dependent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_salary\": 15000000,\n  \"allowance\": 2000000,\n  \"ptkp_status\": \"TK/0\",\n  \"has_npwp\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/financial/simulate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "financial",
+                "simulate",
+                ""
+              ]
+            },
+            "description": "Simulasi Take Home Pay untuk karyawan lajang tanpa tanggungan.\n\nGaji Pokok: Rp15.000.000\nTunjangan: Rp2.000.000\nStatus: TK/0 (Kategori TER A)"
+          }
+        },
+        {
+          "name": "Simulate THP (K/1 - Married + 1 Child)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_salary\": 20000000,\n  \"allowance\": 3000000,\n  \"ptkp_status\": \"K/1\",\n  \"has_npwp\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/financial/simulate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "financial",
+                "simulate",
+                ""
+              ]
+            },
+            "description": "Simulasi Take Home Pay untuk karyawan menikah dengan 1 anak.\n\nGaji Pokok: Rp20.000.000\nTunjangan: Rp3.000.000\nStatus: K/1 (Kategori TER B)"
+          }
+        },
+        {
+          "name": "Simulate THP (No NPWP - 20% Surcharge)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_salary\": 10000000,\n  \"allowance\": 1000000,\n  \"ptkp_status\": \"TK/0\",\n  \"has_npwp\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/financial/simulate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "financial",
+                "simulate",
+                ""
+              ]
+            },
+            "description": "Simulasi THP tanpa NPWP — tarif PPh 21 akan ditambah surcharge 20%.\n\nGaji Pokok: Rp10.000.000\nTunjangan: Rp1.000.000\nStatus: TK/0, TANPA NPWP"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📝 Reports",
+      "item": [
+        {
+          "name": "Generate PDF Audit Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_result\": {\n    \"overall_risk_score\": 58,\n    \"risk_category\": \"MEDIUM_WARNING\",\n    \"risk_clauses\": [\n      {\n        \"pillar\": \"Termination Penalty\",\n        \"severity\": \"HIGH\",\n        \"is_void_by_law\": true,\n        \"original_text\": \"Pihak Kedua wajib membayar denda sebesar Rp50.000.000 apabila mengundurkan diri sebelum masa kontrak 2 tahun berakhir.\",\n        \"translated_text\": \"Anda akan didenda 50 juta jika resign sebelum 2 tahun. Denda ini berpotensi bertentangan dengan prinsip kebebasan kerja dalam UU Cipta Kerja.\",\n        \"legal_reference\": \"UU No. 6/2023, PP No. 35/2021 Pasal 17\"\n      },\n      {\n        \"pillar\": \"Document Retention\",\n        \"severity\": \"CRITICAL\",\n        \"is_void_by_law\": true,\n        \"original_text\": \"Pihak Kedua wajib menyerahkan ijazah asli sebagai jaminan selama masa kontrak berlangsung.\",\n        \"translated_text\": \"BLACK-FLAG: Perusahaan meminta ijazah asli Anda sebagai jaminan. Ini adalah praktik ilegal.\",\n        \"legal_reference\": \"UU No. 6/2023\"\n      }\n    ],\n    \"summary\": \"Kontrak ini memiliki risiko SEDANG dengan 2 klausul kritis yang memerlukan negosiasi segera.\"\n  },\n  \"financial_data\": {\n    \"base_salary\": 15000000,\n    \"allowance\": 2000000,\n    \"gross_salary\": 17000000,\n    \"bpjs\": {\n      \"jht_employee\": 340000,\n      \"jp_employee\": 100423,\n      \"kesehatan_employee\": 120000\n    },\n    \"tax\": {\n      \"ter_category\": \"A\",\n      \"ter_rate_percent\": 7.0,\n      \"pph21_monthly\": 1190000\n    },\n    \"total_deductions\": 1750423,\n    \"take_home_pay\": 15249577\n  },\n  \"document_meta\": {\n    \"file_name\": \"Kontrak_Kerja_Andi_2026.pdf\",\n    \"pii_masked_count\": 3\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/generate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "generate",
+                ""
+              ]
+            },
+            "description": "Generate laporan audit PDF profesional dari data audit dan simulasi finansial.\n\nResponse: File PDF (application/pdf).\n\nTip: Di Postman, klik 'Send and Download' untuk menyimpan PDF."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🚨 Error Cases",
+      "item": [
+        {
+          "name": "Upload - File Too Large (should 413)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pilih file > 5 MB untuk menguji validasi"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/upload/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "upload",
+                ""
+              ]
+            },
+            "description": "Test: Upload file yang melebihi batas 5 MB.\nExpected: HTTP 413"
+          }
+        },
+        {
+          "name": "Upload - Invalid File Type (should 400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pilih file .txt atau .docx untuk menguji validasi"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/upload/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "upload",
+                ""
+              ]
+            },
+            "description": "Test: Upload file dengan ekstensi yang tidak didukung.\nExpected: HTTP 400"
+          }
+        },
+        {
+          "name": "Simulate - Invalid PTKP Status (should 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_salary\": 15000000,\n  \"allowance\": 0,\n  \"ptkp_status\": \"INVALID\",\n  \"has_npwp\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/financial/simulate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "financial",
+                "simulate",
+                ""
+              ]
+            },
+            "description": "Test: Kirim status PTKP yang tidak valid.\nExpected: HTTP 400 dengan pesan error."
+          }
+        }
+      ]
+    }
+  ]
+}

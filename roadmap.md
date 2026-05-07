@@ -30,20 +30,20 @@
 
 *Fokus: Sanitasi data pribadi dan pemrosesan hukum secara mock/lokal sebelum dihubungkan ke Gemini.*
 
-- [ ] Tulis fungsi `Regex Data Sanitizer` untuk mendeteksi dan mengganti NIK, No. HP, dan Email dengan `[DATA_MASKED]`.
-- [ ] Rancang *System Prompt* yang presisi untuk Vertex AI, memasukkan parameter UU Cipta Kerja dan 8 pilar risiko hukum.
-- [ ] **MOCK CLOUD:** Buat respon *mock* (hardcode JSON) yang mensimulasikan hasil dari Vertex AI (berisi `overall_risk_score`, `risk_clauses`, dll) agar frontend dapat mulai *development*.
+- [x] Tulis fungsi `Regex Data Sanitizer` untuk mendeteksi dan mengganti NIK, No. HP, dan Email dengan `[DATA_MASKED]`.
+- [x] Rancang *System Prompt* yang presisi untuk Vertex AI, memasukkan parameter UU Cipta Kerja dan 8 pilar risiko hukum.
+- [x] **MOCK CLOUD:** Buat respon *mock* (hardcode JSON) yang mensimulasikan hasil dari Vertex AI (berisi `overall_risk_score`, `risk_clauses`, dll) agar frontend dapat mulai *development*.
 
 ## 📌 EPIC 4: Backend - Financial Engine & Export
 
 *Fokus: Kalkulasi pajak TER 2026 dan pembuatan laporan PDF (Full Local).*
 
-- [ ] Buat fungsi kalkulator BPJS (Kesehatan, JHT, JP) berdasarkan regulasi batas atas (*ceiling price*) tahun berjalan.
-- [ ] Buat fungsi pemetaan kategori Pajak TER 2026 (A, B, C) berdasarkan status PTKP.
-- [ ] Tulis logika perhitungan PPh 21 menggunakan persentase TER untuk menemukan *Take Home Pay* (THP).
-- [ ] Implementasikan library pembuat PDF (seperti `ReportLab` atau `WeasyPrint`) untuk merender *Executive Summary*.
-- [ ] Buat *endpoint* unduhan presisi: `GET /api/v1/models/:model_id/documents/:document_id/download/`.
-- [ ] **CRITICAL:** Tulis *script* / blok `finally` untuk melakukan *Stateless Cleanup* (menghapus folder *timestamp* dan isinya secara permanen setelah response dikirim/timeout).
+- [x] Buat fungsi kalkulator BPJS (Kesehatan, JHT, JP) berdasarkan regulasi batas atas (*ceiling price*) tahun berjalan.
+- [x] Buat fungsi pemetaan kategori Pajak TER 2026 (A, B, C) berdasarkan status PTKP.
+- [x] Tulis logika perhitungan PPh 21 menggunakan persentase TER untuk menemukan *Take Home Pay* (THP).
+- [x] Implementasikan library pembuat PDF (seperti `ReportLab` atau `WeasyPrint`) untuk merender *Executive Summary*.
+- [x] Buat *endpoint* unduhan presisi: `GET /api/v1/models/:model_id/documents/:document_id/download/`.
+- [x] **CRITICAL:** Tulis *script* / blok `finally` untuk melakukan *Stateless Cleanup* (menghapus folder *timestamp* dan isinya secara permanen setelah response dikirim/timeout).
 
 ## 📌 EPIC 5: Frontend - UI/UX Foundation
 

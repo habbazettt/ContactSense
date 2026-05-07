@@ -6,7 +6,7 @@ from slowapi.errors import RateLimitExceeded
 import uvicorn
 from dotenv import load_dotenv
 
-from routers import document_router
+from routers import document_router, analysis_router, financial_router
 
 # Load environment variables
 load_dotenv()
@@ -45,6 +45,17 @@ TAGS_METADATA = [
         "name": "Documents",
         "description": "Upload dokumen kontrak kerja (PDF/JPG/PNG). "
                        "File divalidasi, disimpan sementara, lalu diekstrak teksnya via OCR.",
+    },
+    {
+        "name": "Analysis",
+        "description": "Pipeline audit end-to-end: Upload → OCR → PII Sanitization → "
+                       "AI Risk Analysis. Mengembalikan skor risiko (1-100), daftar klausul "
+                       "berbahaya, dan parameter finansial.",
+    },
+    {
+        "name": "Financial",
+        "description": "Simulasi Take Home Pay (THP) menggunakan PPh 21 TER 2026 & BPJS, "
+                       "serta generate laporan audit profesional dalam format PDF.",
     },
 ]
 
@@ -85,6 +96,8 @@ app.add_middleware(
 # Routers
 # -------------------------------------------------------------------
 app.include_router(document_router)
+app.include_router(analysis_router)
+app.include_router(financial_router)
 
 # -------------------------------------------------------------------
 # Health Check

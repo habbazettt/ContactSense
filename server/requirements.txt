@@ -4,3 +4,4 @@ python-dotenv
 PyMuPDF
 python-multipart
 slowapi
+reportlab
