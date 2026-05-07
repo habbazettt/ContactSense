@@ -1,0 +1,64 @@
+# ========================================
+# Python / Backend (server/)
+# ========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# Virtual environment
+server/venv/
+venv/
+.env
+*.env
+
+# Temp storage (stateless ephemeral data)
+server/temp_storage/
+
+# ========================================
+# Node / Frontend (client/)
+# ========================================
+node_modules/
+client/node_modules/
+client/dist/
+client/.cache/
+
+# ========================================
+# IDE & OS
+# ========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========================================
+# Docker
+# ========================================
+docker-compose.override.yml
+
+# ========================================
+# Logs
+# ========================================
+*.log
+npm-debug.log*
+
+# ========================================
+# Deliverables (PDF source docs — optional)
+# ========================================
+# Uncomment the line below if you don't want to track the PDFs:
+# Deliverables/*.pdf
+
+# ========================================
+# Misc
+# ========================================
+Deliverables/doc_*.txt
+Deliverables/extract.py
