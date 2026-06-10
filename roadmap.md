@@ -49,48 +49,53 @@
 
 *Fokus: Menerjemahkan wireframe ke dalam komponen React yang fungsional.*
 
-- [ ] Setup struktur navigasi dasar (SPA Router) untuk layar utama `/` dan dasbor `/dashboard`.
-- [ ] Bangun layout utama *Split-Pane* (40% Kiri untuk Viewer, 60% Kanan untuk Control Panel).
-- [ ] Buat komponen `Dropzone` interaktif dengan animasi *drag-and-drop* dan validasi file lokal (maks 5 MB).
-- [ ] Buat komponen modal dialog untuk persetujuan *PII Masking*.
-- [ ] Implementasikan PDF Viewer / Image Viewer sederhana di panel kiri.
+- [x] Setup struktur navigasi dasar (SPA Router) untuk layar utama `/` dan dasbor `/dashboard`.
+- [x] Bangun layout utama *Split-Pane* (40% Kiri untuk Viewer, 60% Kanan untuk Control Panel).
+- [x] Buat komponen `Dropzone` interaktif dengan animasi *drag-and-drop* dan validasi file lokal (maks 5 MB).
+- [x] Buat komponen modal dialog untuk persetujuan *PII Masking*.
+- [x] Implementasikan PDF Viewer / Image Viewer sederhana di panel kiri.
 
 ## 📌 EPIC 6: Frontend - Dashboard & State Management
 
 *Fokus: Mengelola data dari backend (mock) dan merendernya ke visual dasbor.*
 
-- [ ] Buat komponen *Card* akordeon untuk menampilkan klausul risiko (Sorot *badge* merah jika status `Void-by-law` bernilai *true*).
-- [ ] Buat indikator visual (Circular Progress) untuk *Overall Safety Score* (1-100).
-- [ ] Bangun antarmuka *Financial Simulator* dengan form *dropdown* (PTKP, NPWP) dan tabel rincian pajak TER 2026.
-- [ ] Buat komponen indikator status asinkron (*Loading Spinners* dinamis: "Sanitizing...", "Auditing logic...").
+- [x] Buat komponen *Card* akordeon untuk menampilkan klausul risiko (Sorot *badge* merah jika status `Void-by-law` bernilai *true*).
+- [x] Buat indikator visual (Circular Progress) untuk *Overall Safety Score* (1-100).
+- [x] Bangun antarmuka *Financial Simulator* dengan form *dropdown* (PTKP, NPWP) dan tabel rincian pajak TER 2026.
+- [x] Buat komponen indikator status asinkron (*Loading Spinners* dinamis: "Sanitizing...", "Auditing logic...").
 
 ## 📌 EPIC 7: Integration, Handshake, & Polish (Local / Mock Phase)
 
 *Fokus: Menyambungkan Frontend dan Backend dengan data mock, memastikan kelancaran alur UI/UX.*
 
-- [ ] Sambungkan komponen `Dropzone` Frontend dengan *endpoint* unggah Backend.
-- [ ] Tangani *Exception Flows* di UI (tampilkan *toast* error jika API mengirim status 429 Rate Limit atau 500 Server Error).
-- [ ] Sambungkan fitur *Financial Simulator* agar angka bereaksi (*re-calculate*) saat pengguna mengubah input manual (Koreksi Gaji Pokok).
-- [ ] Sambungkan tombol "Export Report" ke *endpoint* spesifik untuk mengunduh PDF.
+- [x] Sambungkan komponen `Dropzone` Frontend dengan *endpoint* unggah Backend.
+- [x] Tangani *Exception Flows* di UI (tampilkan *toast* error jika API mengirim status 429 Rate Limit atau 500 Server Error).
+- [x] Sambungkan fitur *Financial Simulator* agar angka bereaksi (*re-calculate*) saat pengguna mengubah input manual (Koreksi Gaji Pokok).
+- [x] Sambungkan tombol "Export Report" ke *endpoint* spesifik untuk mengunduh PDF.
 
-## 📌 EPIC 8: Cloud Services Integration & Final Engine (Setelah Credit Tersedia)
+## 📌 EPIC 8: Cloud Services Integration & Final Engine (Google AI Studio Edition)
 
-*Fokus: Menghapus data mock dan menggantinya dengan ekosistem Google Cloud asli.*
+*Fokus: Menghapus data mock dan menggantinya dengan ekosistem Google AI Studio asli.*
 
-- [ ] Setup *Google Cloud Service Account* dan simpan *credentials* dengan aman di file `.env`.
-- [ ] Instal *dependencies* cloud (`google-cloud-vision`, `google-cloud-aiplatform`).
-- [ ] Integrasikan `Google Cloud Vision API` untuk memproses file gambar/PDF yang lebih advance (menggantikan *Mock OCR* PyMuPDF).
-- [ ] Buat fungsi pemanggilan asli Vertex AI (Gemini 1.5) yang mengirimkan *sanitized text* dan *Requirements prompt*.
-- [ ] Konfigurasi *output* Gemini secara ketat (*Strict Structured Output*) menggunakan `response_schema` agar menghasilkan JSON Schema yang konsisten.
-- [ ] Sinkronisasi ulang frontend jika ada penyesuaian skema JSON dari respon AI asli.
+- [x] Setup *Gemini API Key* dan simpan *credentials* dengan aman di file `.env`.
+- [x] Instal *dependencies* cloud (`google-generativeai`, `pillow`).
+- [x] Integrasikan *Gemini Multimodal OCR* untuk memproses file gambar/PDF scanned secara advance (menggantikan *Mock OCR*).
+- [x] Buat fungsi pemanggilan asli Gemini 1.5 Flash yang mengirimkan *sanitized text* dan *Requirements prompt*.
+- [x] Konfigurasi *output* Gemini secara ketat (*Strict Structured Output*) menggunakan `response_schema` agar menghasilkan JSON Schema yang konsisten.
+- [x] Sinkronisasi ulang frontend jika ada penyesuaian skema JSON dari respon AI asli.
 
-## 📌 EPIC 9: Testing & Deployment (Pre-Launch)
+## 📌 EPIC 9: Testing & Deployment (Pre-Launch & WOW Factor)
 
-*Fokus: Kesiapan rilis ke environment produksi cloud.*
+*Fokus: Kesiapan rilis ke environment produksi cloud dan optimalisasi "WOW Factor" (ContractSense).*
 
-- [ ] Uji coba skenario *Happy Path* dengan AI asli, dari awal unggah hingga unduh PDF.
-- [ ] Uji coba *Stateless Compliance*: Pantau terminal server dan pastikan `designated timestamped folders` benar-benar terhapus setelah eksekusi.
+- [x] Uji coba skenario *Happy Path* dengan AI asli, dari awal unggah hingga unduh PDF.
+- [x] Uji coba *Stateless Compliance*: Pantau terminal server dan pastikan `designated timestamped folders` benar-benar terhapus setelah eksekusi.
+- [x] **WOW FACTOR 1:** Optimalisasi Web Responsiveness Penuh (Desktop & Mobile) - Split Grid Responsif.
+- [x] **WOW FACTOR 2:** Live Stateless Audit Terminal / Log Compliance - Cyber Glowing Console.
+- [x] **WOW FACTOR 3:** Peta Perjalanan Emosional Karyawan (Mood Journey Tracker) - Dynamic Emotional Gauge.
+- [x] **WOW FACTOR 4:** Uji Penanganan Error Asinkron (Sandbox Toast Debugger) - HTTP 429, 413, 500 Simulation.
+- [x] **WOW FACTOR 5:** Deliverables Documentation Hub - Embedded PDF Viewer for BRD, FSD, and SRS.
 - [x] Konfigurasi *Docker container* untuk FastAPI Backend.
-- [ ] *Deploy* Backend ke Google Cloud Run (pastikan alokasi *memory* cukup dan atur *concurrency*).
-- [ ] *Deploy* Frontend ke platform *hosting* statis (Vercel / Firebase Hosting).
-- [ ] Uji coba integrasi penuh di *environment* produksi (Uji latensi dan mitigasi *Cold Start*).
+- [x] Buat Dokumen Panduan Deploy Backend ke Google Cloud Run.
+- [x] Buat Dokumen Panduan Deploy Frontend ke Vercel.
+- [x] Verifikasi keberhasilan kompilasi produksi Frontend (`npm run build` berhasil).

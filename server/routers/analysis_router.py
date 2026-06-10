@@ -62,6 +62,11 @@ async def _read_file(file: UploadFile) -> bytes:
     return contents
 
 
+import time
+import logging
+
+logger = logging.getLogger("uvicorn.error")
+
 # -------------------------------------------------------------------
 # Endpoint
 # -------------------------------------------------------------------
@@ -88,12 +93,20 @@ async def full_audit(request: Request, file: UploadFile = File(...)):
 
     **Rate Limit:** 5 request per jam per IP.
     """
+    logger.info("=========================================")
+    logger.info("🚀 STARTING E2E CONTRACT AUDIT PIPELINE")
+    logger.info("=========================================")
+    
+    start_total = time.perf_counter()
 
     # 1. Validate
+    start_val = time.perf_counter()
     _validate_file(file.filename or "unknown", file.content_type)
     contents = await _read_file(file)
+    logger.info(f"👉 [PERF] 1. File Validation & Read: {time.perf_counter() - start_val:.4f}s (Size: {len(contents) / 1024:.2f} KB)")
 
     # 2. Save to temp directory
+    start_temp = time.perf_counter()
     temp_dir = create_temp_directory()
 
     try:
@@ -102,15 +115,29 @@ async def full_audit(request: Request, file: UploadFile = File(...)):
 
         with open(file_path, "wb") as f:
             f.write(contents)
+        logger.info(f"👉 [PERF] 2. Storing ephemeral file on disk: {time.perf_counter() - start_temp:.4f}s")
 
         # 3. OCR — extract text
+        start_ocr = time.perf_counter()
+        logger.info(f"🔍 [OCR] Extracting text content from {safe_filename}...")
         raw_text = extract_text(file_path)
+        logger.info(f"👉 [PERF] 3. OCR Text Extraction completed: {time.perf_counter() - start_ocr:.4f}s (Extracted: {len(raw_text)} chars)")
 
         # 4. PII Sanitization
+        start_sanitize = time.perf_counter()
         sanitization = sanitize_pii(raw_text)
+        logger.info(f"👉 [PERF] 4. Local PII Regex Sanitization: {time.perf_counter() - start_sanitize:.4f}s (Masked: {sanitization.masked_count} sensitive fields)")
 
-        # 5. AI Analysis (currently mock)
+        # 5. AI Analysis
+        start_ai = time.perf_counter()
+        logger.info("🤖 [AI] Sending PII-masked text payload to Gemini 3.5 Flash Model...")
         audit_result = analyze_contract(sanitization.sanitized_text)
+        logger.info(f"👉 [PERF] 5. Gemini 3.5 Flash Analysis & Parsing: {time.perf_counter() - start_ai:.4f}s")
+
+        total_time = time.perf_counter() - start_total
+        logger.info("=========================================")
+        logger.info(f"✨ SUCCESS: FULL PIPELINE COMPLETED IN: {total_time:.4f}s")
+        logger.info("=========================================")
 
         return {
             "status": "success",
@@ -120,13 +147,20 @@ async def full_audit(request: Request, file: UploadFile = File(...)):
                 "status": "SANITIZED",
                 "pii_masked_count": sanitization.masked_count,
                 "pii_details": sanitization.details,
+                "sanitized_text": sanitization.sanitized_text,
             },
             "audit_result": audit_result,
         }
 
     except ValueError as e:
+        logger.error(f"❌ PIPELINE ERROR: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"❌ PIPELINE CRITICAL ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
     finally:
         # 6. Stateless cleanup
+        start_cleanup = time.perf_counter()
         cleanup_temp_directory(temp_dir)
+        logger.info(f"🧹 [ITGC] Stateless RAM & Disk Cleanup took: {time.perf_counter() - start_cleanup:.4f}s")

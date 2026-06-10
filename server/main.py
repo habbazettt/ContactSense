@@ -6,7 +6,7 @@ from slowapi.errors import RateLimitExceeded
 import uvicorn
 from dotenv import load_dotenv
 
-from routers import document_router, analysis_router, financial_router
+from routers import document_router, analysis_router, financial_router, feedback_router
 
 # Load environment variables
 load_dotenv()
@@ -57,6 +57,11 @@ TAGS_METADATA = [
         "description": "Simulasi Take Home Pay (THP) menggunakan PPh 21 TER 2026 & BPJS, "
                        "serta generate laporan audit profesional dalam format PDF.",
     },
+    {
+        "name": "Feedback",
+        "description": "Endpoint penerimaan feedback pengguna. "
+                       "Data dicatat ke server log (stateless, tanpa database persisten).",
+    },
 ]
 
 # -------------------------------------------------------------------
@@ -98,6 +103,7 @@ app.add_middleware(
 app.include_router(document_router)
 app.include_router(analysis_router)
 app.include_router(financial_router)
+app.include_router(feedback_router)
 
 # -------------------------------------------------------------------
 # Health Check

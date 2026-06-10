@@ -1,21 +1,20 @@
 """
-OCR Service Module (Mock / Local Fallback)
+OCR Service Module (Google AI Studio Multimodal Integration)
 
 This module provides text extraction from PDF and image files.
-Currently uses PyMuPDF as a local fallback while Google Cloud Vision
-credits are being provisioned.
-
-When cloud credits are available, swap the `extract_text` function
-to call Google Cloud Vision API instead.
+- Uses PyMuPDF as a fast, resource-friendly local extractor for digital PDFs.
+- Uses Gemini 3.5 Multimodal capabilities to perform high-fidelity verbatim OCR on images (JPG/PNG).
 """
 
 import os
 import fitz  # PyMuPDF
+import google.generativeai as genai
+from PIL import Image
 
 
 def extract_text_from_pdf(file_path: str) -> str:
     """
-    Extracts all text content from a PDF file using PyMuPDF.
+    Extracts all text content from a digital PDF file using PyMuPDF.
     Returns concatenated text from all pages.
     """
     doc = fitz.open(file_path)
@@ -31,18 +30,78 @@ def extract_text_from_pdf(file_path: str) -> str:
     return "\n\n".join(pages_text)
 
 
+import time
+import logging
+
+logger = logging.getLogger("uvicorn.error")
+
 def extract_text_from_image(file_path: str) -> str:
     """
-    Placeholder for image-based text extraction.
-    Will be replaced by Google Cloud Vision API (EPIC 8).
-    Currently returns a mock notice.
+    Extracts all textual content from a scanned contract image (JPG/PNG)
+    verbatim using Gemini 3.5 Multimodal capabilities.
     """
-    filename = os.path.basename(file_path)
-    return (
-        f"[MOCK OCR] Image file '{filename}' received. "
-        "Cloud Vision API integration pending (awaiting GCP credits). "
-        "Text extraction from images will be available after EPIC 8."
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError(
+            "GEMINI_API_KEY environment variable is not configured. "
+            "Please check your server/.env file."
+        )
+
+    # 1. Open the image using Pillow
+    try:
+        img = Image.open(file_path)
+    except Exception as e:
+        raise ValueError(f"Failed to open image file: {str(e)}")
+
+    # 2. Configure and invoke Gemini 3.5 Flash Multimodality
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel(
+        "gemini-3.5-flash",
+        system_instruction="You are an expert high-fidelity document OCR scanner. Your only job is to extract text verbatim from input images."
     )
+
+    prompt = (
+        "Extract all textual content from this scanned document page verbatim. "
+        "Do not summarize, do not translate, and do not add any comments or headers. "
+        "Return the extracted text exactly as it appears in the document."
+    )
+
+    logger.info("🛰️ [Gemini API] Requesting scanned image multimodal text extraction...")
+    
+    safety_settings = [
+        {
+            "category": "HARM_CATEGORY_HARASSMENT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_HATE_SPEECH",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+    ]
+
+    start_time = time.perf_counter()
+    try:
+        response = model.generate_content(
+            [prompt, img],
+            safety_settings=safety_settings
+        )
+        duration = time.perf_counter() - start_time
+        logger.info(f"✨ [Gemini API] OCR extraction successfully returned in: {duration:.4f}s")
+        
+        if not response.text:
+            raise Exception("Gemini returned an empty text extraction response.")
+        return response.text
+    except Exception as e:
+        logger.error(f"❌ [Gemini API] OCR extraction failed: {str(e)}")
+        raise Exception(f"Gemini Multimodal OCR text extraction failed: {str(e)}")
 
 
 def extract_text(file_path: str) -> str:

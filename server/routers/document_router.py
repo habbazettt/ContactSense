@@ -64,6 +64,11 @@ async def _read_and_validate_size(file: UploadFile) -> bytes:
     return contents
 
 
+import time
+import logging
+
+logger = logging.getLogger("uvicorn.error")
+
 # -------------------------------------------------------------------
 # Endpoint
 # -------------------------------------------------------------------
@@ -91,15 +96,23 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
 
     **Catatan:** Endpoint ini terbatas **5 request per jam** per alamat IP.
     """
+    logger.info("=========================================")
+    logger.info("🚀 STARTING UPLOAD & TEXT EXTRACTION PIPELINE")
+    logger.info("=========================================")
+    
+    start_total = time.perf_counter()
 
     # Validate file metadata
+    start_val = time.perf_counter()
     _validate_extension(file.filename or "unknown")
     _validate_content_type(file.content_type)
 
     # Read bytes & enforce size limit
     contents = await _read_and_validate_size(file)
+    logger.info(f"👉 [PERF] 1. File Validation & Read: {time.perf_counter() - start_val:.4f}s (Size: {len(contents) / 1024:.2f} KB)")
 
     # Create an isolated temp directory for this request
+    start_temp = time.perf_counter()
     temp_dir = create_temp_directory()
 
     try:
@@ -109,9 +122,18 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
 
         with open(file_path, "wb") as f:
             f.write(contents)
+        logger.info(f"👉 [PERF] 2. Writing ephemeral file on disk: {time.perf_counter() - start_temp:.4f}s")
 
         # Extract text via OCR service
+        start_ocr = time.perf_counter()
+        logger.info(f"🔍 [OCR] Extracting text content from {safe_filename}...")
         extracted_text = extract_text(file_path)
+        logger.info(f"👉 [PERF] 3. OCR Text Extraction completed: {time.perf_counter() - start_ocr:.4f}s (Extracted: {len(extracted_text)} chars)")
+
+        total_time = time.perf_counter() - start_total
+        logger.info("=========================================")
+        logger.info(f"✨ SUCCESS: UPLOAD & EXTRACTION COMPLETED IN: {total_time:.4f}s")
+        logger.info("=========================================")
 
         return {
             "status": "success",
@@ -122,8 +144,14 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
         }
 
     except ValueError as e:
+        logger.error(f"❌ UPLOAD ERROR: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"❌ UPLOAD CRITICAL ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
     finally:
         # Stateless cleanup — remove all traces
+        start_cleanup = time.perf_counter()
         cleanup_temp_directory(temp_dir)
+        logger.info(f"🧹 [ITGC] Stateless RAM & Disk Cleanup took: {time.perf_counter() - start_cleanup:.4f}s")

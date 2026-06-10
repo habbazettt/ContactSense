@@ -1,12 +1,9 @@
 """
-AI Analysis Service (Mock / Local Fallback)
+AI Analysis Service (Google AI Studio Gemini API Integration)
 
-Contains the system prompt design for Vertex AI (Gemini 1.5) and a
-mock response generator for local development while GCP credits are
-being provisioned.
-
-When cloud credits are available, replace `analyze_contract()` with
-a real call to the Vertex AI SDK.
+This module orchestrates contract risk auditing and parameter extraction.
+Uses Gemini 3.5 Flash via google-generativeai with Strict Structured Output
+to guarantee consistent JSON Schema responses matching Pydantic definitions.
 
 Reference:
   - BRD Chapter 3: Business Rules & Regulatory Logic
@@ -14,8 +11,84 @@ Reference:
   - SRS Section 3.3: AI Requirements Engine
 """
 
+import os
+import json
+from pydantic import BaseModel, Field
+from typing import List, Optional
+import google.generativeai as genai
+
 # -------------------------------------------------------------------
-# System Prompt (Production-Ready for Vertex AI / Gemini 1.5)
+# Pydantic JSON Response Schema Definitions
+# -------------------------------------------------------------------
+class RiskClause(BaseModel):
+    pillar: str = Field(
+        ..., 
+        description="Nama pilar risiko dari 8 pilar (Termination Penalty, Non-Compete Clause, Intellectual Property, Notice Period, Probation, Working Hours & Overtime, Health & Insurance Benefits, Document Retention)"
+    )
+    severity: str = Field(
+        ..., 
+        description="Tingkat keparahan risiko: LOW, MEDIUM, HIGH, atau CRITICAL"
+    )
+    is_void_by_law: bool = Field(
+        ..., 
+        description="Apakah klausul ini Batal Demi Hukum (Void-by-law) berdasarkan regulasi tenaga kerja Indonesia"
+    )
+    original_text: str = Field(
+        ..., 
+        description="Kutipan teks asli kalimat klausul verbatim dari dokumen kontrak"
+    )
+    translated_text: str = Field(
+        ..., 
+        description="Penjelasan dalam bahasa sehari-hari yang mudah dipahami karyawan awam hukum (Legalese-to-Plain-Language)"
+    )
+    legal_reference: str = Field(
+        ..., 
+        description="Referensi pasal undang-undang / regulasi Indonesia yang relevan (misal: UU No. 6/2023, PP No. 35/2021)"
+    )
+
+class FinancialParameters(BaseModel):
+    extracted_base_salary: Optional[int] = Field(
+        ..., 
+        description="Gaji pokok bulanan hasil ekstraksi (dalam rupiah, tanpa titik/koma) atau null jika tidak terdeteksi"
+    )
+    extracted_allowance: Optional[int] = Field(
+        ..., 
+        description="Total tunjangan bulanan hasil ekstraksi (dalam rupiah, tanpa titik/koma) atau null jika tidak terdeteksi"
+    )
+    contract_type: Optional[str] = Field(
+        ..., 
+        description="Tipe kontrak: PKWT, PKWTT, Freelance, atau null jika tidak terdeteksi"
+    )
+    contract_duration_months: Optional[int] = Field(
+        ..., 
+        description="Durasi jangka waktu kontrak kerja dalam bulan atau null jika tidak terdeteksi"
+    )
+
+class ContractAnalysisResponse(BaseModel):
+    overall_risk_score: int = Field(
+        ..., 
+        description="Skor keamanan kontrak 1-100. Semakin tinggi skor, semakin aman bagi karyawan (Termination Penalty 35%, Non-Compete 25%, IP 20%, Payment 20%)"
+    )
+    risk_category: str = Field(
+        ..., 
+        description="Kategori risiko keseluruhan: SAFE, LOW_WARNING, MEDIUM_WARNING, HIGH_RISK, atau CRITICAL"
+    )
+    risk_clauses: List[RiskClause] = Field(
+        ..., 
+        description="Daftar klausa risiko kritis hasil audit hukum ketenagakerjaan"
+    )
+    financial_parameters: FinancialParameters = Field(
+        ..., 
+        description="Parameter komponen upah dan tipe kontrak hasil ekstraksi"
+    )
+    summary: str = Field(
+        ..., 
+        description="Ringkasan eksekutif hasil audit kontrak sebanyak 2-3 kalimat"
+    )
+
+
+# -------------------------------------------------------------------
+# System Prompt (Strict Statutory Auditor Mode)
 # -------------------------------------------------------------------
 SYSTEM_PROMPT = """
 Kamu adalah ContractSense AI, sebuah auditor kontrak kerja profesional
@@ -44,160 +117,94 @@ REGULASI (Statutory Compliance).
 8. **Document Retention** (Penahanan Dokumen Asli — Ijazah, BPKB, dll)
 
 ## ATURAN ANALISIS
-- Jika klausul memberikan hak di BAWAH standar minimum UU, tandai
+- Jika klausul memberikan hak di BAWAH standar minimum UU ketenagakerjaan Indonesia, tandai
   sebagai `is_void_by_law: true` (Batal Demi Hukum).
 - Jika dokumen bilingual dan ada kontradiksi, prioritaskan teks
   Bahasa Indonesia sesuai UU No. 24/2009.
 - Jika ada pasal ambigu, berikan interpretasi terburuk (worst-case)
-  sebagai langkah proteksi dini bagi pengguna.
-- Jika terdeteksi penahanan dokumen asli (ijazah, paspor), berikan
-  BLACK-FLAG ALERT dengan severity CRITICAL.
-
-## PEMBOBOTAN RISK SCORE (1-100, semakin tinggi = semakin aman)
-- Termination Penalty: 35%
-- Non-Compete Clause: 25%
-- IP Ownership: 20%
-- Payment & Compensation: 20%
-
-## FORMAT OUTPUT
-Kamu WAJIB mengembalikan respons dalam format JSON berikut:
-{
-  "overall_risk_score": <integer 1-100>,
-  "risk_category": "<SAFE | LOW_WARNING | MEDIUM_WARNING | HIGH_RISK | CRITICAL>",
-  "risk_clauses": [
-    {
-      "pillar": "<nama pilar>",
-      "severity": "<LOW | MEDIUM | HIGH | CRITICAL>",
-      "is_void_by_law": <true | false>,
-      "original_text": "<kutipan teks asli dari kontrak>",
-      "translated_text": "<penjelasan bahasa awam>",
-      "legal_reference": "<referensi pasal UU yang relevan>"
-    }
-  ],
-  "financial_parameters": {
-    "extracted_base_salary": <integer | null>,
-    "extracted_allowance": <integer | null>,
-    "contract_type": "<PKWT | PKWTT | Freelance | null>",
-    "contract_duration_months": <integer | null>
-  },
-  "summary": "<ringkasan eksekutif 2-3 kalimat>"
-}
-
-JANGAN menambahkan teks apapun di luar JSON. Output HARUS valid JSON.
+  sebagai langkah proteksi dini bagi pekerja.
+- Jika terdeteksi penahanan dokumen asli (ijazah kelulusan), berikan
+  BLACK-FLAG ALERT dengan severity CRITICAL dan `is_void_by_law: true`.
+- Ekstrak nilai finansial gaji pokok dan tunjangan secara akurat. Jika tidak tertulis nominal angka atau berupa komisi variabel, setel nilainya sebagai null.
 """
-
-
-# -------------------------------------------------------------------
-# Mock Response (Simulated Vertex AI output for local development)
-# -------------------------------------------------------------------
-MOCK_AI_RESPONSE = {
-    "overall_risk_score": 58,
-    "risk_category": "MEDIUM_WARNING",
-    "risk_clauses": [
-        {
-            "pillar": "Termination Penalty",
-            "severity": "HIGH",
-            "is_void_by_law": True,
-            "original_text": (
-                "Pihak Kedua wajib membayar denda sebesar Rp50.000.000 "
-                "apabila mengundurkan diri sebelum masa kontrak 2 tahun berakhir."
-            ),
-            "translated_text": (
-                "Anda akan didenda 50 juta jika resign sebelum 2 tahun. "
-                "Denda ini berpotensi bertentangan dengan prinsip kebebasan "
-                "kerja dalam UU Cipta Kerja karena nilainya melebihi "
-                "kompensasi wajar."
-            ),
-            "legal_reference": "UU No. 6/2023, PP No. 35/2021 Pasal 17",
-        },
-        {
-            "pillar": "Non-Compete Clause",
-            "severity": "MEDIUM",
-            "is_void_by_law": False,
-            "original_text": (
-                "Pihak Kedua dilarang bekerja di perusahaan kompetitor "
-                "selama 2 tahun setelah kontrak berakhir."
-            ),
-            "translated_text": (
-                "Anda tidak boleh bekerja di perusahaan sejenis selama "
-                "2 tahun setelah resign. Durasi ini di atas rata-rata "
-                "industri (biasanya 6-12 bulan) dan cakupannya terlalu luas."
-            ),
-            "legal_reference": "Analisis berdasarkan praktik umum industri",
-        },
-        {
-            "pillar": "Document Retention",
-            "severity": "CRITICAL",
-            "is_void_by_law": True,
-            "original_text": (
-                "Pihak Kedua wajib menyerahkan ijazah asli sebagai "
-                "jaminan selama masa kontrak berlangsung."
-            ),
-            "translated_text": (
-                "⚠️ BLACK-FLAG ALERT: Perusahaan meminta ijazah asli Anda "
-                "sebagai jaminan. Ini adalah praktik ilegal yang melanggar "
-                "norma ketenagakerjaan dan membatasi mobilitas karier Anda."
-            ),
-            "legal_reference": "UU No. 6/2023 — Pelarangan penahanan dokumen pribadi",
-        },
-        {
-            "pillar": "Working Hours & Overtime",
-            "severity": "LOW",
-            "is_void_by_law": False,
-            "original_text": (
-                "Jam kerja adalah 8 jam per hari, 5 hari per minggu. "
-                "Lembur dihitung sesuai peraturan yang berlaku."
-            ),
-            "translated_text": (
-                "Jam kerja sudah sesuai standar (40 jam/minggu). "
-                "Namun klausul lembur masih terlalu umum — sebaiknya "
-                "minta rincian tarif lembur per jam."
-            ),
-            "legal_reference": "PP No. 35/2021 Pasal 21-23",
-        },
-    ],
-    "financial_parameters": {
-        "extracted_base_salary": 15000000,
-        "extracted_allowance": 2000000,
-        "contract_type": "PKWT",
-        "contract_duration_months": 24,
-    },
-    "summary": (
-        "Kontrak ini memiliki risiko SEDANG dengan 2 klausul kritis yang "
-        "memerlukan perhatian segera: denda pengunduran diri yang berlebihan "
-        "dan penahanan ijazah asli (ilegal). Disarankan untuk menegosiasikan "
-        "kedua klausul tersebut sebelum menandatangani."
-    ),
-}
 
 
 # -------------------------------------------------------------------
 # Public API
 # -------------------------------------------------------------------
+import time
+import logging
+
+logger = logging.getLogger("uvicorn.error")
+
 def analyze_contract(sanitized_text: str) -> dict:
     """
-    Analyzes sanitized contract text and returns structured risk audit.
-
-    Currently returns a MOCK response for local development.
-    Will be replaced with a real Vertex AI (Gemini 1.5) call in EPIC 8.
-
-    Args:
-        sanitized_text: PII-cleaned contract text.
-
-    Returns:
-        dict matching the JSON schema defined in SYSTEM_PROMPT.
+    Analyzes PII-sanitized contract text using Gemini 3.5 Flash via Google AI Studio.
+    Enforces Strict Structured Output to return valid JSON matching ContractAnalysisResponse schema.
     """
-    # TODO (EPIC 8): Replace with real Vertex AI call:
-    #
-    #   from google.cloud import aiplatform
-    #   model = GenerativeModel("gemini-1.5-flash")
-    #   response = model.generate_content(
-    #       [SYSTEM_PROMPT, sanitized_text],
-    #       generation_config={"response_mime_type": "application/json"}
-    #   )
-    #   return json.loads(response.text)
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError(
+            "GEMINI_API_KEY environment variable is not configured. "
+            "Please check your server/.env file."
+        )
 
-    return MOCK_AI_RESPONSE
+    # 1. Configure generative AI model
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel(
+        "gemini-3.5-flash",
+        system_instruction=SYSTEM_PROMPT
+    )
+
+    # 2. Invoke Gemini 3.5 Flash with strict Pydantic JSON Response Schema
+    logger.info("🛰️ [Gemini API] Requesting structured contract analysis audit response...")
+    
+    safety_settings = [
+        {
+            "category": "HARM_CATEGORY_HARASSMENT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_HATE_SPEECH",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+        {
+            "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+            "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+        },
+    ]
+
+    start_time = time.perf_counter()
+    try:
+        response = model.generate_content(
+            sanitized_text,
+            generation_config=genai.GenerationConfig(
+                response_mime_type="application/json",
+                response_schema=ContractAnalysisResponse,
+                temperature=0.1  # Set lower temperature for higher consistency in audit outputs
+            ),
+            safety_settings=safety_settings
+        )
+        duration = time.perf_counter() - start_time
+        logger.info(f"✨ [Gemini API] Structured analysis successfully returned in: {duration:.4f}s")
+
+        if not response.text:
+            raise Exception("Gemini returned an empty audit analysis response.")
+
+        # 3. Parse JSON output and return
+        parsed_json = json.loads(response.text)
+        return parsed_json
+
+    except json.JSONDecodeError as jde:
+        logger.error(f"❌ [Gemini API] Failed to parse response JSON: {str(jde)}")
+        raise Exception(f"AI Audit Output is not valid JSON: {str(jde)}")
+    except Exception as e:
+        logger.error(f"❌ [Gemini API] Request failed: {str(e)}")
+        raise Exception(f"Gemini API Audit Analysis failed: {str(e)}")
 
 
 def get_system_prompt() -> str:
